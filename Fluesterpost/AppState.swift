@@ -85,6 +85,7 @@ final class AppState: ObservableObject {
         if settings.keepModelLoaded && settings.llmBackend == .builtIn {
             phase = .loading("Lade Sprachmodell (einmalig ein paar GB) …")
             do {
+                lastLLMConfig = "\(settings.llmBackend.rawValue)|\(settings.llmModelID)|\(settings.keepModelLoaded)"
                 try await retrying("Sprachmodell") { try await self.llm.preload() }
                 llmReady = true
             } catch { show(error: "Sprachmodell: \(error.localizedDescription)"); return }
@@ -106,12 +107,18 @@ final class AppState: ObservableObject {
         }
     }
 
+    private var lastLLMConfig = ""
+
     func reloadLLM() {
+        let config = "\(settings.llmBackend.rawValue)|\(settings.llmModelID)|\(settings.keepModelLoaded)"
+        guard config != lastLLMConfig else { return }
+        lastLLMConfig = config
+        llmReady = false
         Task {
             await llm.unload()
             guard settings.llmBackend == .builtIn, settings.keepModelLoaded else { phase = .idle; return }
             phase = .loading("Lade Sprachmodell …")
-            do { try await llm.preload(); phase = .idle } catch { show(error: error.localizedDescription) }
+            do { try await llm.preload(); llmReady = true; phase = .idle } catch { show(error: error.localizedDescription) }
         }
     }
 
@@ -160,7 +167,7 @@ final class AppState: ObservableObject {
         do {
             var text = try await transcriber.transcribe(samples, language: settings.language)
             text = TextCleanup.applyVocabulary(text, pairs: settings.vocabularyPairs)
-            guard !text.isEmpty else { phase = .idle; return }
+            guard !text.isEmpty else { Log.info("Nichts erkannt (leerer Text)"); phase = .idle; return }
 
             let useAI = forceAI || (settings.autoDetectInstructions && IntentDetector.isInstruction(text))
             if useAI {
@@ -180,6 +187,7 @@ final class AppState: ObservableObject {
     }
 
     private func deliver(_ text: String) {
+        Log.info("Ergebnis (\(text.count) Zeichen) → Zwischenablage\(settings.autoPaste && TextOutput.hasAccessibility ? " + eingefügt" : "")")
         TextOutput.copy(text)
         if settings.autoPaste && TextOutput.hasAccessibility {
             TextOutput.paste()

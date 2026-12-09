@@ -23,16 +23,32 @@ actor MLXEngine {
 
     var isLoaded: Bool { container != nil }
 
+    private var loadingTask: Task<ModelContainer, Error>?
+    private var loadingID: String?
+
     func load(id: String) async throws {
         if loadedID == id, container != nil { return }
+        // Läuft der Download für dieses Modell schon, darauf warten statt neu zu starten.
+        if loadingID == id, let task = loadingTask {
+            container = try await task.value
+            loadedID = id
+            return
+        }
         container = nil
         loadedID = nil
         let configuration = ModelConfiguration(id: id)
-        container = try await #huggingFaceLoadModelContainer(configuration: configuration)
+        let task = Task { try await #huggingFaceLoadModelContainer(configuration: configuration) }
+        loadingTask = task
+        loadingID = id
+        defer { if loadingID == id { loadingTask = nil; loadingID = nil } }
+        container = try await task.value
         loadedID = id
     }
 
     func unload() {
+        loadingTask?.cancel()
+        loadingTask = nil
+        loadingID = nil
         container = nil
         loadedID = nil
     }
