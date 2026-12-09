@@ -35,7 +35,14 @@ jobs:
         run: xcodegen generate
 
       - name: Pakete auflösen
-        run: xcodebuild -resolvePackageDependencies -project Fluesterpost.xcodeproj -scheme Fluesterpost 2>&1 | tail -60
+        run: |
+          for i in 1 2 3 4; do
+            if xcodebuild -resolvePackageDependencies -project Fluesterpost.xcodeproj -scheme Fluesterpost > resolve.log 2>&1; then
+              tail -20 resolve.log; exit 0
+            fi
+            echo "Versuch $i fehlgeschlagen, neuer Anlauf …"; tail -5 resolve.log; sleep 20
+          done
+          cat resolve.log; exit 1
 
       - name: Bauen
         run: |
