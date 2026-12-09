@@ -19,6 +19,8 @@ final class AppState: ObservableObject {
     }
     @Published var speechReady = false
     @Published var llmReady = false
+    @Published var llmProgress: Double = 0
+    private var lastLoggedPercent = -10
     @Published var level: Float = 0
     @Published var history: [String] = []
     @Published var setupHints: [String] = []
@@ -76,6 +78,10 @@ final class AppState: ObservableObject {
         refreshSetupHints()
         if !TextOutput.hasAccessibility { TextOutput.requestAccessibility() }
 
+        if BundledModels.available {
+            phase = .loading("Richte mitgelieferte Modelle ein …")
+            await BundledModels.installIfNeeded()
+        }
         phase = .loading("Lade Spracherkennung (einmalig ca. 0,5 GB) …")
         do {
             try await retrying("Spracherkennung") { try await self.transcriber.prepare() }
@@ -86,7 +92,7 @@ final class AppState: ObservableObject {
             phase = .loading("Lade Sprachmodell (einmalig ein paar GB) …")
             do {
                 lastLLMConfig = "\(settings.llmBackend.rawValue)|\(settings.llmModelID)|\(settings.keepModelLoaded)"
-                try await retrying("Sprachmodell") { try await self.llm.preload() }
+                try await retrying("Sprachmodell") { try await self.llm.preload(progress: self.progressReporter()) }
                 llmReady = true
             } catch { show(error: "Sprachmodell: \(error.localizedDescription)"); return }
         }
@@ -212,6 +218,20 @@ final class AppState: ObservableObject {
                 phase = .loading("\(what): Verbindung abgebrochen, Versuch \(attempt + 1) von 8 …")
                 try? await Task.sleep(nanoseconds: UInt64(min(30, 3 * attempt)) * 1_000_000_000)
                 attempt += 1
+            }
+        }
+    }
+
+    private func progressReporter() -> @Sendable (Double) -> Void {
+        { [weak self] value in
+            Task { @MainActor in
+                guard let self else { return }
+                self.llmProgress = value
+                let percent = Int(value * 100)
+                if percent >= self.lastLoggedPercent + 10 {
+                    self.lastLoggedPercent = percent - percent % 10
+                    Log.info("Sprachmodell: \(percent) % geladen")
+                }
             }
         }
     }

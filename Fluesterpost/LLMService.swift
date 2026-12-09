@@ -26,7 +26,7 @@ actor MLXEngine {
     private var loadingTask: Task<ModelContainer, Error>?
     private var loadingID: String?
 
-    func load(id: String) async throws {
+    func load(id: String, progress: (@Sendable (Double) -> Void)? = nil) async throws {
         if loadedID == id, container != nil { return }
         // Läuft der Download für dieses Modell schon, darauf warten statt neu zu starten.
         if loadingID == id, let task = loadingTask {
@@ -37,7 +37,11 @@ actor MLXEngine {
         container = nil
         loadedID = nil
         let configuration = ModelConfiguration(id: id)
-        let task = Task { try await #huggingFaceLoadModelContainer(configuration: configuration) }
+        let task = Task {
+            try await #huggingFaceLoadModelContainer(configuration: configuration, progressHandler: { p in
+                progress?(p.fractionCompleted)
+            })
+        }
         loadingTask = task
         loadingID = id
         defer { if loadingID == id { loadingTask = nil; loadingID = nil } }
@@ -114,9 +118,9 @@ final class LLMService {
         self.settings = settings
     }
 
-    func preload() async throws {
+    func preload(progress: (@Sendable (Double) -> Void)? = nil) async throws {
         guard settings.llmBackend == .builtIn else { return }
-        try await engine.load(id: settings.llmModelID)
+        try await engine.load(id: settings.llmModelID, progress: progress)
     }
 
     func unload() async { await engine.unload() }

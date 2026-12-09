@@ -34,12 +34,25 @@ if [ ! -f "$APP/Contents/MacOS/Fluesterpost" ]; then
   exit 1
 fi
 
-# 4) Signieren (ad hoc) und DMG bauen
+# 4) Optional Modelle einbauen, signieren (ad hoc) und DMG bauen
+DMGNAME=Fluesterpost.dmg
+if [ "${1:-}" = "--mit-modellen" ]; then
+  echo "▶ Baue Modelle in die App ein …"
+  M="$APP/Contents/Resources/Models"
+  rm -rf "$M" && mkdir -p "$M/FluidAudio" "$M/huggingface-hub"
+  FA="$HOME/Library/Application Support/FluidAudio/Models"
+  if ls "$FA"/parakeet* >/dev/null 2>&1; then cp -R "$FA"/parakeet* "$M/FluidAudio/"; else echo "⚠ Spracherkennung noch nicht heruntergeladen – erst die App einmal starten."; exit 1; fi
+  MODEL=$(defaults read de.fluesterpost.app llmModelID 2>/dev/null || echo "mlx-community/Qwen3-8B-4bit")
+  HF="$HOME/.cache/huggingface/hub/models--${MODEL//\//--}"
+  if [ -d "$HF" ]; then cp -R "$HF" "$M/huggingface-hub/"; else echo "⚠ Sprachmodell $MODEL noch nicht vollständig geladen – erst fertig laden lassen."; exit 1; fi
+  du -sh "$M"
+  DMGNAME=Fluesterpost-komplett.dmg
+fi
 codesign --force --deep --options runtime --entitlements Fluesterpost/Fluesterpost.entitlements -s - "$APP"
 rm -rf build/dmg && mkdir -p build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Applications
-hdiutil create -volname "Flüsterpost" -srcfolder build/dmg -ov -format UDZO ~/Desktop/Fluesterpost.dmg >/dev/null
+hdiutil create -volname "Flüsterpost" -srcfolder build/dmg -ov -format UDZO ~/Desktop/$DMGNAME >/dev/null
 echo ""
-echo "✔ Fertig: Fluesterpost.dmg liegt auf deinem Schreibtisch (zum Weitergeben)."
+echo "✔ Fertig: $DMGNAME liegt auf deinem Schreibtisch (zum Weitergeben)."
 
 # 5) Bei dir direkt installieren und starten, Protokoll live anzeigen
 pkill -x Fluesterpost 2>/dev/null; sleep 1

@@ -120,7 +120,11 @@ struct StatusView: View {
                     .buttonStyle(.borderedProminent)
             }
 
-            if case .loading = state.phase {
+            if !state.llmReady && state.llmProgress > 0 && settings.llmBackend == .builtIn {
+                ProgressView(value: state.llmProgress) {
+                    Text("Sprachmodell: \(Int(state.llmProgress * 100)) %").font(.caption)
+                }
+            } else if case .loading = state.phase {
                 ProgressView().progressViewStyle(.linear)
                 Text("Beim ersten Start werden die Modelle geladen (einige GB). Das kann ein paar Minuten dauern.")
                     .font(.caption).foregroundStyle(.secondary)
