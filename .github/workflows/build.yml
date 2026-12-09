@@ -8,14 +8,14 @@ on:
     inputs:
       runner:
         description: Runner-Label
-        default: macos-15-intel
+        default: macos-15
 
 permissions:
   contents: write
 
 jobs:
   build:
-    runs-on: ${{ github.event.inputs.runner || 'macos-15-intel' }}
+    runs-on: ${{ github.event.inputs.runner || 'macos-15' }}
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
@@ -31,8 +31,19 @@ jobs:
           xcodebuild -version
           xcodebuild -downloadComponent MetalToolchain || true
 
+      - name: Zwischenstände wiederverwenden
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: dd-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project.yml') }}-${{ github.sha }}
+          restore-keys: |
+            dd-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project.yml') }}-
+            dd-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Projekt erzeugen
-        run: xcodegen generate
+        run: |
+          xcodegen generate
+          echo "Swift-Dateien im Projekt:"; grep -o '[A-Za-z]*\.swift in Sources' Fluesterpost.xcodeproj/project.pbxproj | sort -u
 
       - name: Pakete auflösen
         run: |
@@ -53,7 +64,12 @@ jobs:
             -skipMacroValidation -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
             build 2>&1 | tee build.log | grep -E "error:|warning: unable|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release/Fluesterpost.app
+          echo "--- Kompilierte App-Dateien ---"
+          grep -E "^(SwiftCompile|CompileSwift|SwiftDriver|Ld ).*Fluesterpost" build.log | grep -v "SourcePackages" | cut -c1-200 | head -30 || true
+          echo "--- Produkt ---"
+          ls -la build/Build/Products/Release/ || true
+          ls -la build/Build/Products/Release/Fluesterpost.app/Contents/MacOS || true
+          test -f build/Build/Products/Release/Fluesterpost.app/Contents/MacOS/Fluesterpost
 
       - name: Fehler anzeigen
         if: failure()
