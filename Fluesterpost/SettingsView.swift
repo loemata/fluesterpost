@@ -67,19 +67,7 @@ struct SpeechTab: View {
                 }
                 .pickerStyle(.radioGroup)
                 .onChange(of: settings.speechEngine) { _, _ in state.reloadSpeechEngine() }
-                Text("Parakeet antwortet praktisch sofort und erfindet bei Stille nichts. Whisper ist bei Deutsch minimal genauer, braucht aber 1–3 Sekunden. Beide laden sich beim ersten Mal einmalig herunter.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Sprache") {
-                Picker("Sprache", selection: $settings.language) {
-                    Text("Deutsch").tag("de")
-                    Text("Englisch").tag("en")
-                    Text("Kroatisch").tag("hr")
-                    Text("Französisch").tag("fr")
-                    Text("Spanisch").tag("es")
-                    Text("Italienisch").tag("it")
-                }
-                Text("Parakeet erkennt die Sprache automatisch, Whisper nutzt diese Einstellung.")
+                Text("Parakeet v3 erkennt 25 europäische Sprachen (inkl. Deutsch und Kroatisch) automatisch, antwortet praktisch sofort und erfindet bei Stille nichts. Lädt sich beim ersten Start einmalig herunter (ca. 0,5 GB).")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Nachbearbeitung") {

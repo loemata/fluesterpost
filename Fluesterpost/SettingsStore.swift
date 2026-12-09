@@ -10,14 +10,8 @@ extension KeyboardShortcuts.Name {
 
 enum SpeechEngine: String, CaseIterable, Identifiable {
     case parakeet
-    case whisper
     var id: String { rawValue }
-    var label: String {
-        switch self {
-        case .parakeet: return "Parakeet v3 – sehr schnell (empfohlen)"
-        case .whisper: return "Whisper Large v3 Turbo – maximale Genauigkeit"
-        }
-    }
+    var label: String { "Parakeet v3 (NVIDIA) – schnell und genau" }
 }
 
 enum LLMBackend: String, CaseIterable, Identifiable {

@@ -23,7 +23,6 @@ final class AppState: ObservableObject {
     private let recorder = AudioRecorder()
     private lazy var llm = LLMService(settings: settings)
     private let parakeet = ParakeetTranscriber()
-    private let whisper = WhisperTranscriber()
     private var hud: HUDController?
     private var selectionTask: Task<String?, Never>?
     private var resetTask: Task<Void, Never>?
@@ -63,9 +62,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    private var transcriber: Transcriber {
-        settings.speechEngine == .parakeet ? parakeet : whisper
-    }
+    private var transcriber: Transcriber { parakeet }
 
     // MARK: - Start
 

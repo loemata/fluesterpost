@@ -12,7 +12,6 @@ Lokale Diktier- und Schreib-App für den Mac. Kein Abo, keine Cloud: Spracherken
 | Teil | Technik | Lizenz |
 |---|---|---|
 | Spracherkennung (Standard) | NVIDIA Parakeet TDT 0.6B v3 über [FluidAudio](https://github.com/FluidInference/FluidAudio), Neural Engine | Apache 2.0 / Modell CC-BY-4.0 |
-| Spracherkennung (Alternative) | Whisper Large v3 Turbo über [WhisperKit](https://github.com/argmaxinc/argmax-oss-swift) | MIT |
 | Sprachmodell | Qwen3 (4B / 8B / 14B / 30B-A3B) über [MLX Swift LM](https://github.com/ml-explore/mlx-swift-lm) | MIT / Apache 2.0 |
 | Alternative | Jeder lokale OpenAI-kompatible Server (Ollama, LM Studio) | – |
 | Tastenkürzel | [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) | MIT |

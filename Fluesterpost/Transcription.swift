@@ -1,6 +1,5 @@
 import Foundation
 import FluidAudio
-import WhisperKit
 
 protocol Transcriber: AnyObject {
     var isReady: Bool { get }
@@ -34,34 +33,5 @@ final class ParakeetTranscriber: Transcriber {
         let minCount = Int(AudioRecorder.sampleRate)
         guard samples.count < minCount else { return samples }
         return samples + [Float](repeating: 0, count: minCount - samples.count)
-    }
-}
-
-/// OpenAI Whisper Large v3 Turbo über WhisperKit (CoreML). Etwas genauer bei Deutsch, aber langsamer.
-final class WhisperTranscriber: Transcriber {
-    private var pipe: WhisperKit?
-    private let model: String
-    var isReady: Bool { pipe != nil }
-
-    init(model: String = "large-v3-v20240930_turbo") {
-        self.model = model
-    }
-
-    func prepare() async throws {
-        guard pipe == nil else { return }
-        pipe = try await WhisperKit(WhisperKitConfig(model: model))
-    }
-
-    func transcribe(_ samples: [Float], language: String) async throws -> String {
-        try await prepare()
-        guard let pipe else { return "" }
-        var options = DecodingOptions()
-        options.task = .transcribe
-        options.language = language
-        options.usePrefillPrompt = true
-        options.skipSpecialTokens = true
-        options.withoutTimestamps = true
-        let results = try await pipe.transcribe(audioArray: ParakeetTranscriber.padded(samples), decodeOptions: options)
-        return results.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
