@@ -38,7 +38,7 @@ targets:
         CFBundleName: Flüsterpost
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        LSUIElement: true
+        LSUIElement: false
         LSMinimumSystemVersion: "14.0"
         NSMicrophoneUsageDescription: Flüsterpost braucht das Mikrofon, damit du diktieren kannst. Die Aufnahme bleibt auf deinem Mac.
         NSAppleEventsUsageDescription: Flüsterpost fügt den fertigen Text in die aktive App ein.

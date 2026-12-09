@@ -14,7 +14,11 @@ final class AppState: ObservableObject {
         case error(String)
     }
 
-    @Published var phase: Phase = .idle
+    @Published var phase: Phase = .idle {
+        didSet { Log.info("Status: \(statusText)") }
+    }
+    @Published var speechReady = false
+    @Published var llmReady = false
     @Published var level: Float = 0
     @Published var history: [String] = []
     @Published var setupHints: [String] = []
@@ -67,16 +71,17 @@ final class AppState: ObservableObject {
     // MARK: - Start
 
     func startup() async {
+        Log.info("Flüsterpost startet (RAM: \(ModelCatalog.ramGB) GB, Modell: \(settings.llmModelID))")
         _ = await AudioRecorder.requestPermission()
         refreshSetupHints()
         if !TextOutput.hasAccessibility { TextOutput.requestAccessibility() }
 
-        phase = .loading("Lade Spracherkennung …")
-        do { try await transcriber.prepare() } catch { show(error: "Spracherkennung: \(error.localizedDescription)") ; return }
+        phase = .loading("Lade Spracherkennung (einmalig ca. 0,5 GB) …")
+        do { try await transcriber.prepare(); speechReady = true } catch { show(error: "Spracherkennung: \(error.localizedDescription)") ; return }
 
         if settings.keepModelLoaded && settings.llmBackend == .builtIn {
             phase = .loading("Lade Sprachmodell (einmalig ein paar GB) …")
-            do { try await llm.preload() } catch { show(error: "Sprachmodell: \(error.localizedDescription)"); return }
+            do { try await llm.preload(); llmReady = true } catch { show(error: "Sprachmodell: \(error.localizedDescription)"); return }
         }
         phase = .idle
     }
@@ -107,9 +112,14 @@ final class AppState: ObservableObject {
     // MARK: - Ablauf
 
     func begin(ai: Bool) {
+        Log.info("Taste gedrückt (KI: \(ai))")
         switch phase {
-        case .idle, .done, .error: break
-        default: return
+        case .recording, .transcribing, .writing: return
+        default: break
+        }
+        guard speechReady else {
+            show(error: "Spracherkennung lädt noch – bitte kurz warten.")
+            return
         }
         resetTask?.cancel()
         refreshSetupHints()
@@ -179,6 +189,7 @@ final class AppState: ObservableObject {
     }
 
     private func show(error message: String) {
+        Log.info("FEHLER: \(message)")
         phase = .error(message)
         resetTask = Task {
             try? await Task.sleep(nanoseconds: 5_000_000_000)

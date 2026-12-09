@@ -1,10 +1,18 @@
 import SwiftUI
+import AVFoundation
 
 @main
 struct FluesterpostApp: App {
     @StateObject private var state = AppState()
 
     var body: some Scene {
+        Window("Flüsterpost", id: "status") {
+            StatusView()
+                .environmentObject(state)
+                .environmentObject(state.settings)
+        }
+        .windowResizability(.contentSize)
+
         MenuBarExtra {
             MenuContent()
                 .environmentObject(state)
@@ -82,5 +90,58 @@ struct MenuContent: View {
         }
         .padding(14)
         .frame(width: 340)
+    }
+}
+
+/// Startfenster: zeigt, ob alles bereit ist – damit man nach dem Öffnen sofort etwas sieht.
+struct StatusView: View {
+    @EnvironmentObject var state: AppState
+    @EnvironmentObject var settings: SettingsStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "waveform").font(.system(size: 28)).foregroundStyle(.tint)
+                VStack(alignment: .leading) {
+                    Text("Flüsterpost").font(.title2.bold())
+                    Text(state.statusText).foregroundStyle(.secondary)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                row(state.speechReady, "Spracherkennung")
+                row(state.llmReady || settings.llmBackend == .localServer, "Sprachmodell für KI-Aufträge")
+                row(AVCaptureDevice.authorizationStatus(for: .audio) == .authorized, "Mikrofon erlaubt")
+                row(TextOutput.hasAccessibility, "Bedienungshilfen erlaubt (zum Einfügen)")
+            }
+
+            if case .loading = state.phase {
+                ProgressView().progressViewStyle(.linear)
+                Text("Beim ersten Start werden die Modelle geladen (einige GB). Das kann ein paar Minuten dauern.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Divider()
+            Text("**\(settings.dictateShortcutLabel)** halten → diktieren\n**\(settings.aiShortcutLabel)** halten → KI-Auftrag („Schreib eine Mail an …“)")
+                .font(.callout)
+
+            HStack {
+                if !TextOutput.hasAccessibility {
+                    Button("Bedienungshilfen öffnen") { TextOutput.openAccessibilitySettings() }
+                }
+                Spacer()
+                SettingsLink { Text("Einstellungen …") }
+            }
+            Text("Du kannst dieses Fenster schließen – Flüsterpost läuft in der Menüleiste weiter.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(20)
+        .frame(width: 420)
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in state.refreshSetupHints() }
+    }
+
+    private func row(_ ok: Bool, _ text: String) -> some View {
+        Label(text, systemImage: ok ? "checkmark.circle.fill" : "circle.dotted")
+            .foregroundStyle(ok ? .green : .secondary)
     }
 }
