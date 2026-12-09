@@ -34,6 +34,9 @@ jobs:
       - name: Projekt erzeugen
         run: xcodegen generate
 
+      - name: Pakete auflösen
+        run: xcodebuild -resolvePackageDependencies -project Fluesterpost.xcodeproj -scheme Fluesterpost 2>&1 | tail -60
+
       - name: Bauen
         run: |
           set -o pipefail
@@ -44,6 +47,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
             build 2>&1 | tee build.log | grep -E "error:|warning: unable|BUILD (SUCCEEDED|FAILED)" || true
           test -d build/Build/Products/Release/Fluesterpost.app
+
+      - name: Fehler anzeigen
+        if: failure()
+        run: grep -E -A8 "error:" build.log | head -150 || true
 
       - name: Fehlerprotokoll sichern
         if: failure()
