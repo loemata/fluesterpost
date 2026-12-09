@@ -188,9 +188,13 @@ final class AppState: ObservableObject {
         }
     }
 
+    var isLoading: Bool { if case .loading = phase { return true }; return false }
+
     private func show(error message: String) {
         Log.info("FEHLER: \(message)")
+        if isLoading && message.hasPrefix("Spracherkennung lädt") { return }
         phase = .error(message)
+        guard speechReady else { return }   // Ladefehler stehen lassen, bis neu versucht wird
         resetTask = Task {
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             if !Task.isCancelled, case .error = phase { phase = .idle }

@@ -115,6 +115,11 @@ struct StatusView: View {
                 row(TextOutput.hasAccessibility, "Bedienungshilfen erlaubt (zum Einfügen)")
             }
 
+            if !state.isLoading && (!state.speechReady || (!state.llmReady && settings.llmBackend == .builtIn)) {
+                Button("Modelle laden / erneut versuchen") { Task { await state.startup() } }
+                    .buttonStyle(.borderedProminent)
+            }
+
             if case .loading = state.phase {
                 ProgressView().progressViewStyle(.linear)
                 Text("Beim ersten Start werden die Modelle geladen (einige GB). Das kann ein paar Minuten dauern.")
