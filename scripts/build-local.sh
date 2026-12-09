@@ -39,4 +39,12 @@ codesign --force --deep --options runtime --entitlements Fluesterpost/Fluesterpo
 rm -rf build/dmg && mkdir -p build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Applications
 hdiutil create -volname "Flüsterpost" -srcfolder build/dmg -ov -format UDZO ~/Desktop/Fluesterpost.dmg >/dev/null
 echo ""
-echo "✔ Fertig: Fluesterpost.dmg liegt auf deinem Schreibtisch."
+echo "✔ Fertig: Fluesterpost.dmg liegt auf deinem Schreibtisch (zum Weitergeben)."
+
+# 5) Bei dir direkt installieren und starten, Protokoll live anzeigen
+pkill -x Fluesterpost 2>/dev/null; sleep 1
+rm -rf /Applications/Fluesterpost.app && cp -R "$APP" /Applications/
+: > ~/Library/Logs/Fluesterpost.log 2>/dev/null
+open /Applications/Fluesterpost.app
+echo "▶ Flüsterpost ist gestartet. Protokoll (Beenden mit ctrl+C, die App läuft weiter):"
+tail -f ~/Library/Logs/Fluesterpost.log
