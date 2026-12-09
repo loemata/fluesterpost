@@ -24,8 +24,9 @@ final class ParakeetTranscriber: Transcriber {
     func transcribe(_ samples: [Float], language: String) async throws -> String {
         try await prepare()
         guard let manager else { return "" }
-        let result = try await manager.transcribe(Self.padded(samples))
-        return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+        let result = try await manager.transcribe(Self.padded(samples), decoderState: &state)
+        return result.text.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
     }
 
     /// Parakeet mag sehr kurze Clips nicht – auf mindestens 1 s auffüllen.
