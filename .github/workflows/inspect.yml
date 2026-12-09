@@ -1,0 +1,25 @@
+name: DMG prüfen
+on:
+  push:
+    branches: [inspect]
+permissions:
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Fluesterpost
+          run-id: 48374471517
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Inhalt
+        run: |
+          sudo apt-get install -y p7zip-full file >/dev/null
+          ls -la
+          7z x -y -odmg Fluesterpost.dmg >/dev/null || true
+          find dmg -maxdepth 6 | head -80
+          echo "--- Größen ---"
+          du -ah dmg | sort -h | tail -25
+          BIN=$(find dmg -path "*Contents/MacOS/Fluesterpost" | head -1)
+          echo "--- Binary ---"; file "$BIN"
