@@ -16,10 +16,7 @@ jobs:
       - name: Inhalt
         run: |
           sudo apt-get install -y p7zip-full file >/dev/null
-          ls -la
-          7z x -y -odmg Fluesterpost.dmg >/dev/null || true
-          find dmg -maxdepth 6 | head -80
-          echo "--- Größen ---"
-          du -ah dmg | sort -h | tail -25
-          BIN=$(find dmg -path "*Contents/MacOS/Fluesterpost" | head -1)
-          echo "--- Binary ---"; file "$BIN"
+          7z l Fluesterpost.dmg | tail -60
+          7z x -y -odmg Fluesterpost.dmg 2>&1 | tail -15
+          ls -la dmg/*/Fluesterpost.app/Contents/MacOS dmg/Fluesterpost.app/Contents/MacOS 2>&1
+          find dmg -name "*.hfs" -o -name "*.img" | head
