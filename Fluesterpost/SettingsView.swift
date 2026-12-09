@@ -95,7 +95,7 @@ struct WritingTab: View {
                 if settings.llmBackend == .builtIn {
                     Picker("Modell", selection: $settings.llmModelID) {
                         ForEach(ModelCatalog.all) { model in
-                            Text("\(model.name) · \(String(format: "%.1f", model.downloadGB)) GB\(model.id == ModelCatalog.recommended().id ? " · empfohlen" : "")")
+                            Text("\(model.name) · \(String(format: "%.1f", model.downloadGB)) GB\(model.id == ModelCatalog.best().id ? " · beste Qualität für deinen Mac" : "")")
                                 .tag(model.id)
                         }
                         if ModelCatalog.choice(for: settings.llmModelID) == nil {

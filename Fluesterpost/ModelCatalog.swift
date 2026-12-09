@@ -30,7 +30,14 @@ enum ModelCatalog {
         Int((Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824).rounded())
     }
 
+    /// Standard beim ersten Start: höchstens das 8B-Modell (4,6 GB), damit der erste Download schnell klappt.
+    /// Größere Modelle lassen sich in den Einstellungen wählen.
     static func recommended(ram: Int = ramGB) -> LLMChoice {
+        let fitting = all.filter { $0.minRAMGB <= ram && $0.downloadGB <= 5 }
+        return fitting.last ?? all[0]
+    }
+
+    static func best(ram: Int = ramGB) -> LLMChoice {
         all.last { $0.minRAMGB <= ram } ?? all[0]
     }
 

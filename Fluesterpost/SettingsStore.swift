@@ -61,6 +61,10 @@ final class SettingsStore: ObservableObject {
         keepModelLoaded = d.object(forKey: "keepModelLoaded") as? Bool ?? true
 
         llmBackend = LLMBackend(rawValue: d.string(forKey: "llmBackend") ?? "") ?? .builtIn
+        if d.integer(forKey: "modelDefaultsVersion") < 2 {
+            d.removeObject(forKey: "llmModelID")      // einmalig auf das kleinere Startmodell zurücksetzen
+            d.set(2, forKey: "modelDefaultsVersion")
+        }
         llmModelID = d.string(forKey: "llmModelID") ?? ModelCatalog.recommended().id
         serverURL = d.string(forKey: "serverURL") ?? "http://localhost:11434/v1"
         serverModel = d.string(forKey: "serverModel") ?? "gemma3:12b"

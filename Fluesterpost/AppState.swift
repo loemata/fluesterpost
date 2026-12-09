@@ -77,11 +77,17 @@ final class AppState: ObservableObject {
         if !TextOutput.hasAccessibility { TextOutput.requestAccessibility() }
 
         phase = .loading("Lade Spracherkennung (einmalig ca. 0,5 GB) …")
-        do { try await transcriber.prepare(); speechReady = true } catch { show(error: "Spracherkennung: \(error.localizedDescription)") ; return }
+        do {
+            try await retrying("Spracherkennung") { try await self.transcriber.prepare() }
+            speechReady = true
+        } catch { show(error: "Spracherkennung: \(error.localizedDescription)"); return }
 
         if settings.keepModelLoaded && settings.llmBackend == .builtIn {
             phase = .loading("Lade Sprachmodell (einmalig ein paar GB) …")
-            do { try await llm.preload(); llmReady = true } catch { show(error: "Sprachmodell: \(error.localizedDescription)"); return }
+            do {
+                try await retrying("Sprachmodell") { try await self.llm.preload() }
+                llmReady = true
+            } catch { show(error: "Sprachmodell: \(error.localizedDescription)"); return }
         }
         phase = .idle
     }
@@ -185,6 +191,20 @@ final class AppState: ObservableObject {
         resetTask = Task {
             try? await Task.sleep(nanoseconds: 1_200_000_000)
             if !Task.isCancelled, phase == .done { phase = .idle }
+        }
+    }
+
+    /// Downloads brechen bei wackligem Internet ab – bis zu 8 Versuche. Fertig geladene Dateien bleiben im Cache.
+    private func retrying(_ what: String, _ work: () async throws -> Void) async throws {
+        var attempt = 1
+        while true {
+            do { try await work(); return } catch {
+                guard attempt < 8 else { throw error }
+                Log.info("\(what): Versuch \(attempt) fehlgeschlagen (\(error.localizedDescription)) – neuer Versuch …")
+                phase = .loading("\(what): Verbindung abgebrochen, Versuch \(attempt + 1) von 8 …")
+                try? await Task.sleep(nanoseconds: UInt64(min(30, 3 * attempt)) * 1_000_000_000)
+                attempt += 1
+            }
         }
     }
 
