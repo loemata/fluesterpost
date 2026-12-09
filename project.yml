@@ -6,7 +6,13 @@ options:
 packages:
   MLXSwiftLM:
     url: https://github.com/ml-explore/mlx-swift-lm
-    minorVersion: 3.32.3
+    minVersion: 3.31.3
+    maxVersion: 3.33.0
+  # mlx-swift ab 0.31.5 braucht Swift 6.3 (Xcode 26.4); begrenzen, damit es mit Xcode 26.3 baut
+  MLXSwift:
+    url: https://github.com/ml-explore/mlx-swift
+    minVersion: 0.31.0
+    maxVersion: 0.31.5
   SwiftHuggingFace:
     url: https://github.com/huggingface/swift-huggingface
     from: 0.9.0
@@ -53,6 +59,8 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     dependencies:
+      - package: MLXSwift
+        product: MLX
       - package: MLXSwiftLM
         product: MLXLLM
       - package: MLXSwiftLM
