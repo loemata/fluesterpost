@@ -17,11 +17,13 @@ enum SpeechEngine: String, CaseIterable, Identifiable {
 enum LLMBackend: String, CaseIterable, Identifiable {
     case builtIn
     case localServer
+    case cloud
     var id: String { rawValue }
     var label: String {
         switch self {
         case .builtIn: return "Eingebaut (MLX, nichts zu installieren)"
         case .localServer: return "Lokaler Server (Ollama / LM Studio)"
+        case .cloud: return "Cloud mit eigenem API-Schlüssel"
         }
     }
 }
@@ -43,6 +45,8 @@ final class SettingsStore: ObservableObject {
     @Published var llmModelID: String { didSet { d.set(llmModelID, forKey: "llmModelID") } }
     @Published var serverURL: String { didSet { d.set(serverURL, forKey: "serverURL") } }
     @Published var serverModel: String { didSet { d.set(serverModel, forKey: "serverModel") } }
+    @Published var cloudProvider: CloudProvider { didSet { d.set(cloudProvider.rawValue, forKey: "cloudProvider"); cloudModel = d.string(forKey: "cloudModel-\(cloudProvider.rawValue)") ?? cloudProvider.defaultModel } }
+    @Published var cloudModel: String { didSet { d.set(cloudModel, forKey: "cloudModel-\(cloudProvider.rawValue)") } }
 
     @Published var userName: String { didSet { d.set(userName, forKey: "userName") } }
     @Published var aboutMe: String { didSet { d.set(aboutMe, forKey: "aboutMe") } }
@@ -68,6 +72,9 @@ final class SettingsStore: ObservableObject {
         llmModelID = d.string(forKey: "llmModelID") ?? ModelCatalog.recommended().id
         serverURL = d.string(forKey: "serverURL") ?? "http://localhost:11434/v1"
         serverModel = d.string(forKey: "serverModel") ?? "gemma3:12b"
+        let provider = CloudProvider(rawValue: d.string(forKey: "cloudProvider") ?? "") ?? .anthropic
+        cloudProvider = provider
+        cloudModel = d.string(forKey: "cloudModel-\(provider.rawValue)") ?? provider.defaultModel
 
         userName = d.string(forKey: "userName") ?? ""
         aboutMe = d.string(forKey: "aboutMe") ?? ""

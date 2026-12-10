@@ -110,6 +110,13 @@ struct WritingTab: View {
                     CustomModelField()
                     Toggle("Modell im Speicher halten (schnellere Antworten)", isOn: $settings.keepModelLoaded)
                         .onChange(of: settings.keepModelLoaded) { _, _ in state.reloadLLM() }
+                    if !state.llmReady && state.llmProgress > 0 {
+                        ProgressView(value: state.llmProgress) { Text("Lädt: \(Int(state.llmProgress * 100)) %").font(.caption) }
+                    } else if state.llmReady {
+                        Label("Geladen und bereit", systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.caption)
+                    }
+                } else if settings.llmBackend == .cloud {
+                    CloudSettings()
                 } else {
                     TextField("Server-Adresse", text: $settings.serverURL)
                     TextField("Modellname", text: $settings.serverModel)
@@ -130,6 +137,33 @@ struct WritingTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+struct CloudSettings: View {
+    @EnvironmentObject var settings: SettingsStore
+    @State private var key = ""
+
+    var body: some View {
+        Picker("Anbieter", selection: $settings.cloudProvider) {
+            ForEach(CloudProvider.allCases) { Text($0.label).tag($0) }
+        }
+        TextField("Modell", text: $settings.cloudModel)
+        HStack {
+            SecureField("API-Schlüssel", text: $key)
+                .onSubmit { Keychain.set(key, for: settings.cloudProvider.rawValue) }
+            Button("Speichern") { Keychain.set(key, for: settings.cloudProvider.rawValue) }
+        }
+        HStack {
+            Link("API-Schlüssel besorgen", destination: settings.cloudProvider.keyURL)
+            Spacer()
+            Text(Keychain.get(settings.cloudProvider.rawValue).isEmpty ? "kein Schlüssel gespeichert" : "Schlüssel gespeichert ✓")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        Text("Achtung: In diesem Modus gehen deine diktierten Aufträge an den Anbieter. Die Spracherkennung bleibt lokal. Abgerechnet wird pro Nutzung beim Anbieter, kein Abo.")
+            .font(.caption).foregroundStyle(.secondary)
+            .onAppear { key = Keychain.get(settings.cloudProvider.rawValue) }
+            .onChange(of: settings.cloudProvider) { _, p in key = Keychain.get(p.rawValue) }
     }
 }
 

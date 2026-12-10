@@ -123,8 +123,14 @@ final class AppState: ObservableObject {
         Task {
             await llm.unload()
             guard settings.llmBackend == .builtIn, settings.keepModelLoaded else { phase = .idle; return }
-            phase = .loading("Lade Sprachmodell …")
-            do { try await llm.preload(); llmReady = true; phase = .idle } catch { show(error: error.localizedDescription) }
+            llmProgress = 0
+            lastLoggedPercent = -10
+            phase = .loading("Lade LLM \(settings.llmModelID.components(separatedBy: "/").last ?? "") …")
+            do {
+                try await retrying("LLM") { try await self.llm.preload(progress: self.progressReporter()) }
+                llmReady = true
+                phase = .idle
+            } catch { show(error: error.localizedDescription) }
         }
     }
 

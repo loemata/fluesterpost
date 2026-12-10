@@ -110,7 +110,7 @@ struct StatusView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 row(state.speechReady, "Spracherkennung")
-                row(state.llmReady || settings.llmBackend == .localServer, "Sprachmodell für KI-Aufträge")
+                row(state.llmReady || settings.llmBackend != .builtIn, settings.llmBackend == .builtIn ? "LLM für KI-Aufträge (lokal)" : "LLM für KI-Aufträge (\(settings.llmBackend == .cloud ? settings.cloudProvider.label : "lokaler Server"))")
                 row(AVCaptureDevice.authorizationStatus(for: .audio) == .authorized, "Mikrofon erlaubt")
                 row(TextOutput.hasAccessibility, "Bedienungshilfen erlaubt (zum Einfügen)")
             }
@@ -122,7 +122,7 @@ struct StatusView: View {
 
             if !state.llmReady && state.llmProgress > 0 && settings.llmBackend == .builtIn {
                 ProgressView(value: state.llmProgress) {
-                    Text("Sprachmodell: \(Int(state.llmProgress * 100)) %").font(.caption)
+                    Text("LLM wird geladen: \(Int(state.llmProgress * 100)) %").font(.caption)
                 }
             } else if case .loading = state.phase {
                 ProgressView().progressViewStyle(.linear)

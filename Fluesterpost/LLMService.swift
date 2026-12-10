@@ -76,6 +76,7 @@ actor MLXEngine {
 struct LocalServerClient {
     let baseURL: String
     let model: String
+    var apiKey: String = ""
 
     func generate(system: String, user: String, temperature: Float) async throws -> String {
         guard let url = URL(string: baseURL.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/chat/completions") else {
@@ -85,6 +86,7 @@ struct LocalServerClient {
         request.httpMethod = "POST"
         request.timeoutInterval = 180
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !apiKey.isEmpty { request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization") }
         let body: [String: Any] = [
             "model": model,
             "temperature": temperature,
@@ -148,6 +150,10 @@ final class LLMService {
         case .localServer:
             raw = try await LocalServerClient(baseURL: settings.serverURL, model: settings.serverModel)
                 .generate(system: system, user: user, temperature: temperature)
+        case .cloud:
+            raw = try await CloudClient(provider: settings.cloudProvider, model: settings.cloudModel,
+                                        apiKey: Keychain.get(settings.cloudProvider.rawValue))
+                .generate(system: system, user: user, temperature: temperature, maxTokens: maxTokens)
         }
         let text = TextCleanup.finalize(raw)
         guard !text.isEmpty else { throw LLMError.empty }
